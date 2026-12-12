@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "predictors": [
+    "logistic"
+  ],
+  "C_grid": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+  ],
+  "seed": 2026,
+  "max_iter": 5000,
+  "class_weight": "balanced",
+  "diagnostic_layers": false,
+  "baselines": [
+    "Global-22D"
+  ],
+  "preprocessing": "fit_on_training_only",
+  "residue_baselines": [],
+  "metric_tie_tolerance": 1e-12,
+  "task": "KNOT-PRESENCE",
+  "fixed_layer": true
+}

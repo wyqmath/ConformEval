@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import warnings
 from pathlib import Path
@@ -28,8 +29,14 @@ from .evaluate_residue_predictions import (
     read_scores,
 )
 from .model_interface import load_mean_representation, load_residue_representation
-from .readers import fold_indices, fs_rank_percentiles, nearest_neighbor, sequence_aux
-from .runtime import RunRecord, json_write, safe_path
+from .readers import (
+    fold_indices,
+    fs_rank_percentiles,
+    nearest_neighbor,
+    global_features,
+    residue_features,
+)
+from .runtime import RunRecord, file_sha256, json_write, safe_path
 from .scoring import load_protocol
 
 
@@ -69,10 +76,18 @@ def reader_config(path: Path):
         "composition",
         "nearest",
         "training-prior",
+        "Global-21D",
+        "Global-22D",
     }:
         raise ValueError("unsupported pooled baseline")
-    if not set(config.get("residue_baselines", [])) <= {"traditional"}:
+    if not set(config.get("residue_baselines", [])) <= {
+        "traditional",
+        "Local-41D",
+        "AA-context-44D",
+    }:
         raise ValueError("unsupported residue baseline")
+    if type(config.get("fixed_layer", False)) is not bool:
+        raise ValueError("fixed_layer must be a boolean")
     tolerance = config.get("metric_tie_tolerance", 1e-12)
     if (
         type(tolerance) not in {int, float}
@@ -132,16 +147,9 @@ def fit_reader(X, y, train, held, predictor, C, config, context, warning_rows):
     return score, params
 
 
-def load_archives(path, required, residue=False):
+def load_archives(path, required, residue=False, *, sequences, record):
     manifest = json.loads(path.read_text(encoding="utf-8-sig"))
-    layers = manifest.get("candidate_layers")
-    if (
-        not isinstance(layers, list)
-        or not layers
-        or len(set(layers)) != len(layers)
-        or any(type(l) is not int or l < 1 for l in layers)
-    ):
-        raise ValueError("invalid candidate layer manifest")
+    layers = selected_layers({}, manifest)
     for field in ["model_id", "model_revision", "pooling"]:
         if not isinstance(manifest.get(field), str) or not manifest[field]:
             raise ValueError(f"missing representation metadata: {field}")
@@ -162,12 +170,32 @@ def load_archives(path, required, residue=False):
         raise ValueError(
             f"missing representation sequence coverage: {sorted(missing)[:5]}"
         )
-    arrays, archive_paths, dimensions = {}, [], set()
+    arrays, dimensions = {}, set()
     for sequence_id, length in required.items():
         row = entries[sequence_id]
         if type(row["length"]) is not int or row["length"] != length:
             raise ValueError("representation sequence length mismatch")
         archive = safe_path(path.parent, row["file"])
+        record.track(archive)
+        if (
+            "sha256" in row
+            and record.data["input_sha256"][str(archive)] != row["sha256"]
+        ):
+            raise ValueError(f"representation checksum mismatch: {sequence_id}")
+        if "sequence_sha256" in row:
+            if (
+                row["sequence_sha256"]
+                != hashlib.sha256(sequences[sequence_id].encode()).hexdigest()
+            ):
+                raise ValueError(f"sequence checksum mismatch: {sequence_id}")
+        for key in ("sequence_sha256", "sha256"):
+            if key not in row:
+                warning = {
+                    "type": "LegacyArchive",
+                    "message": f"missing {key} in archive manifest",
+                }
+                if warning not in record.data["warnings"]:
+                    record.data["warnings"].append(warning)
         with np.load(archive, allow_pickle=False) as z:
             meta = json.loads(str(z["meta"].item()))
         if "pooling" in meta and meta["pooling"] != manifest["pooling"]:
@@ -198,22 +226,23 @@ def load_archives(path, required, residue=False):
             )
             arrays[sequence_id] = array
         dimensions.add(dimension)
-        archive_paths.append(str(archive))
     if len(dimensions) != 1 or (
         "output_dimension" in manifest
         and manifest["output_dimension"] != next(iter(dimensions))
     ):
         raise ValueError("representation dimensions differ across archives")
-    return manifest, arrays, archive_paths
+    return manifest, arrays
 
 
-def pooled_data(data_dir, task, manifest_path, example=False):
+def pooled_data(data_dir, task, manifest_path, example=False, *, record):
     eligible, group_to_fold, inner = load_pooled(data_dir, {task}, example=example)
     sequences = parse_fasta(sequence_path(data_dir, task))
     rows = sorted(eligible.values(), key=lambda r: r["sample_id"])
     sample_sequences = [row["sequence_ids"].split(";") for row in rows]
     required = {sid: len(sequences[sid]) for ids in sample_sequences for sid in ids}
-    manifest, arrays, archive_paths = load_archives(manifest_path, required)
+    manifest, arrays = load_archives(
+        manifest_path, required, sequences=sequences, record=record
+    )
     X = {
         layer: np.vstack(
             [
@@ -225,7 +254,10 @@ def pooled_data(data_dir, task, manifest_path, example=False):
     }
     auxiliary = np.vstack(
         [
-            np.mean([sequence_aux(sequences[sid]) for sid in ids], axis=0)
+            np.mean(
+                [global_features(sequences[sid], nonstandard=True) for sid in ids],
+                axis=0,
+            )
             for ids in sample_sequences
         ]
     )
@@ -238,26 +270,26 @@ def pooled_data(data_dir, task, manifest_path, example=False):
         X=X,
         auxiliary=auxiliary,
         manifest=manifest,
-        archive_paths=archive_paths,
         group_to_fold=group_to_fold,
         residue=False,
     )
 
 
-def residue_data(data_dir, manifest_path, example):
+def residue_data(
+    data_dir, manifest_path, example, baselines=("traditional",), *, record
+):
     samples, expected, folds, inner = load_task(data_dir, example=example)
     rows = sorted(samples.values(), key=lambda r: r["sample_id"])
     required = {s["sequence_id"]: int(s["length"]) for s in rows}
-    manifest, arrays, archive_paths = load_archives(
-        manifest_path, required, residue=True
-    )
     sequences = parse_fasta(sequence_path(data_dir, RESIDUE_TASK))
-    X = {l: [] for l in manifest["candidate_layers"]}
+    manifest, arrays = load_archives(
+        manifest_path, required, residue=True, sequences=sequences, record=record
+    )
+    X = {layer: [] for layer in manifest["candidate_layers"]}
     ys = []
     sample_index = []
     coordinates = []
-    traditional = []
-    aa = "ACDEFGHIKLMNPQRSTVWY"
+    auxiliary = {name: [] for name in baselines}
     offsets = {}
     offset = 0
     for i, s in enumerate(rows):
@@ -275,24 +307,10 @@ def residue_data(data_dir, manifest_path, example):
         offsets[sid] = np.arange(offset, offset + len(positions), dtype=np.int64)
         offset += len(positions)
         seq = sequences[s["sequence_id"]]
-        onehot = np.asarray(
-            [[float(c == a) for a in aa] for c in seq], dtype=np.float32
-        )
-        # Compute each context from residues only; no dataset-fitted preprocessing.
-        features = np.column_stack(
-            [
-                onehot,
-                np.arange(len(seq), dtype=np.float32) / max(1, len(seq) - 1),
-                np.vstack(
-                    [
-                        onehot[max(0, p - 7) : min(len(seq), p + 8)].mean(axis=0)
-                        for p in range(len(seq))
-                    ]
-                ),
-            ]
-        )
-        traditional.append(features[np.asarray(positions) - 1])
-    X = {l: np.concatenate(v) for l, v in X.items()}
+        for name, matrices in auxiliary.items():
+            features = residue_features(seq, extended=name == "AA-context-44D")
+            matrices.append(features[np.asarray(positions) - 1])
+    X = {layer: np.concatenate(v) for layer, v in X.items()}
 
     def ix(ids):
         return np.concatenate([offsets[sid] for sid in sorted(ids)])
@@ -316,9 +334,8 @@ def residue_data(data_dir, manifest_path, example):
         y=np.asarray(ys, dtype=np.int8),
         plan=plan,
         X=X,
-        auxiliary=np.concatenate(traditional),
+        auxiliary={name: np.concatenate(parts) for name, parts in auxiliary.items()},
         manifest=manifest,
-        archive_paths=archive_paths,
         residue=True,
         samples=samples,
         expected=expected,
@@ -400,29 +417,74 @@ def choose_candidate(candidates, task, tolerance):
     )
 
 
+def selected_layers(config, manifest, layer=None):
+    available = manifest.get("candidate_layers")
+    if (
+        not isinstance(available, list)
+        or not available
+        or any(type(v) is not int or v < 1 for v in available)
+        or len(set(available)) != len(available)
+    ):
+        raise ValueError("invalid candidate layer manifest")
+    layers = config.get("candidate_layers", available)
+    if (
+        not isinstance(layers, list)
+        or not layers
+        or any(type(v) is not int or v not in available for v in layers)
+        or len(set(layers)) != len(layers)
+    ):
+        raise ValueError("invalid or missing candidate layers")
+    if layer is not None:
+        if type(layer) is not int or layer not in layers:
+            raise ValueError("requested layer is not a configured candidate")
+        layers = [layer]
+    if config.get("fixed_layer") and len(layers) != 1:
+        raise ValueError("select one probe layer with --layer before fitting")
+    return layers
+
+
+def check_task(config, task):
+    if config.get("task", task) != task:
+        raise ValueError("training configuration belongs to a different task")
+    if task != TASK_KNOT and set(config.get("baselines", [])) & {
+        "Global-21D",
+        "Global-22D",
+    }:
+        raise ValueError("chain baselines require the knot task")
+    if task != RESIDUE_TASK and set(config.get("residue_baselines", [])) & {
+        "Local-41D",
+        "AA-context-44D",
+    }:
+        raise ValueError("residue baselines require the disorder task")
+
+
 def train_task(args, record, config):
     data_dir = args.data_dir.resolve()
     task = args.task
+    check_task(config, task)
+    requested = getattr(args, "layer", None)
+    for path in task_input_paths(data_dir, task):
+        record.track(path)
+    layers = selected_layers(
+        config,
+        json.loads(args.feature_manifest.read_text(encoding="utf-8-sig")),
+        requested,
+    )
     data = (
-        residue_data(data_dir, args.feature_manifest, args.example)
+        residue_data(
+            data_dir,
+            args.feature_manifest,
+            args.example,
+            config.get("residue_baselines", []),
+            record=record,
+        )
         if task == RESIDUE_TASK
-        else pooled_data(data_dir, task, args.feature_manifest, args.example)
+        else pooled_data(
+            data_dir, task, args.feature_manifest, args.example, record=record
+        )
     )
     manifest = data["manifest"]
-    layers = config.get("candidate_layers", manifest["candidate_layers"])
-    if (
-        not layers
-        or len(set(layers)) != len(layers)
-        or not set(layers) <= set(data["X"])
-    ):
-        raise ValueError(
-            "configured candidate layers are absent from representation manifest"
-        )
-    data["X"] = {l: data["X"][l] for l in layers}
-    for archive in data["archive_paths"]:
-        record.track(Path(archive))
-    for p in task_input_paths(data_dir, task):
-        record.track(p)
+    data["X"] = {layer: data["X"][layer] for layer in layers}
     arm_scores = {}
     selection_rows = []
     outer_rows = []
@@ -438,23 +500,28 @@ def train_task(args, record, config):
         if config.get("diagnostic_layers", False):
             choices.update(
                 {
-                    f"PLM-hidden{l}": choose_candidate(
-                        [c for c in candidates if c[0] == l], task, tolerance
+                    f"PLM-hidden{layer}": choose_candidate(
+                        [c for c in candidates if c[0] == layer], task, tolerance
                     )
-                    for l in layers
+                    for layer in layers
                 }
             )
         features = dict(data["X"])
         if data["residue"]:
-            if "traditional" in config.get("residue_baselines", []):
-                features["traditional-AA-context"] = data["auxiliary"]
+            for name, values in data["auxiliary"].items():
+                features[
+                    "traditional-AA-context" if name == "traditional" else name
+                ] = values
         else:
             for name, values in [
                 ("length", data["auxiliary"][:, :1]),
-                ("composition", data["auxiliary"][:, 1:]),
+                ("composition", data["auxiliary"][:, 1:21]),
+                ("Global-21D", data["auxiliary"][:, :21]),
+                ("Global-22D", data["auxiliary"]),
             ]:
                 if name in config.get("baselines", []):
-                    features["PLM-" + name] = values
+                    arm = name if name.startswith("Global-") else "PLM-" + name
+                    features[arm] = values
         for name, X in features.items():
             if isinstance(name, int):
                 continue
@@ -615,6 +682,9 @@ def train_task(args, record, config):
                 )
             )["metrics"][task]
         json_write(record.output / "metrics.json", metrics)
+    for path, digest in record.data["input_sha256"].items():
+        if file_sha256(Path(path)) != digest:
+            raise ValueError(f"input changed during training: {path}")
     record.data.update(
         task_id=task,
         scope=metadata["scope"],
@@ -641,6 +711,7 @@ def run(args):
         record.data["configuration"] = {
             "task": args.task,
             "reader": config,
+            "layer": getattr(args, "layer", None),
             "example": args.example,
         }
         for p in [args.config, args.feature_manifest]:
@@ -675,6 +746,7 @@ def main():
     p.add_argument("--data-dir", required=True, type=Path)
     p.add_argument("--feature-manifest", required=True, type=Path)
     p.add_argument("--config", required=True, type=Path)
+    p.add_argument("--layer", type=int, help="Use one preselected representation layer")
     p.add_argument("--protocol", type=Path)
     p.add_argument("--output-dir", required=True, type=Path)
     p.add_argument("--example", action="store_true")

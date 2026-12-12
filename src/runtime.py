@@ -1,3 +1,4 @@
+import hashlib
 import json
 import platform
 
@@ -9,6 +10,14 @@ import time
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+
+
+def file_sha256(path: Path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def json_write(path: Path, obj) -> None:
@@ -75,6 +84,11 @@ class RunRecord:
                 "machine": platform.machine(),
             },
             "inputs": [],
+            "input_sha256": {},
+            "code_sha256": {
+                p.name: file_sha256(p)
+                for p in sorted(Path(__file__).parent.glob("*.py"))
+            },
             "warnings": [],
         }
         self.save()
@@ -91,6 +105,7 @@ class RunRecord:
         if not path.is_file():
             raise FileNotFoundError(path)
         if name not in self.data["inputs"]:
+            self.data["input_sha256"][name] = file_sha256(path)
             self.data["inputs"].append(name)
 
     def save(self):

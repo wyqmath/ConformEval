@@ -129,3 +129,40 @@ def nearest_neighbor(
             "scaler_scale": scaler.scale_.tolist(),
         },
     )
+
+
+def global_features(sequence: str, *, raw_length=False, nonstandard=False):
+    """Global 21D or 22D. The mdCATH coil probe uses raw length."""
+    if not sequence:
+        raise ValueError("empty protein sequence")
+    features = sequence_aux(sequence)
+    if raw_length:
+        features[0] = len(sequence)
+    if nonstandard:
+        fraction = sum(aa not in AA20 for aa in sequence) / len(sequence)
+        features = np.append(features, np.float32(fraction))
+    return features
+
+
+def residue_features(sequence: str, *, extended=False):
+    """Build Local 41D or AA-context 44D before selecting labeled positions."""
+    length = len(sequence)
+    if not length:
+        raise ValueError("empty protein sequence")
+    indices = np.arange(length)
+    onehot = np.zeros((length, 21 if extended else 20), dtype=np.float32)
+    for i, aa in enumerate(sequence):
+        channel = AA20.find(aa)
+        if channel >= 0 or extended:
+            onehot[i, channel] = 1  # -1 is the nonstandard channel in 44D.
+    # Clip each window at the termini. Unknowns count toward the denominator.
+    start = np.maximum(0, indices - 7)
+    stop = np.minimum(length, indices + 8)
+    counts = np.vstack(
+        (np.zeros(onehot.shape[1], dtype=np.float32), np.cumsum(onehot, axis=0))
+    )
+    context = (counts[stop] - counts[start]) / (stop - start)[:, None]
+    fields = [onehot, indices / max(1, length - 1), context]
+    if extended:
+        fields.append(np.minimum(indices, length - 1 - indices) / max(1, length - 1))
+    return np.column_stack(fields).astype(np.float32)

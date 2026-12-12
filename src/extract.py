@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -6,7 +7,7 @@ import numpy as np
 
 from .adapters import HFAdapter, download_snapshot, load_config, validate_config
 from .datasets import parse_fasta
-from .runtime import RunRecord, json_write
+from .runtime import RunRecord, file_sha256, json_write
 
 
 def extract(args, adapter_factory=HFAdapter):
@@ -88,6 +89,8 @@ def extract(args, adapter_factory=HFAdapter):
                     "sequence_id": sequence_id,
                     "length": len(sequence),
                     "file": path.relative_to(output).as_posix(),
+                    "sequence_sha256": hashlib.sha256(sequence.encode()).hexdigest(),
+                    "sha256": file_sha256(path),
                 }
             )
         manifest = {

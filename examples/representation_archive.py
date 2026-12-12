@@ -1,10 +1,11 @@
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 from conformeval.datasets import parse_fasta
-from conformeval.runtime import json_write
+from conformeval.runtime import file_sha256, json_write
 
 
 def main():
@@ -45,7 +46,13 @@ def main():
             resid_indices=np.arange(1, len(sequence) + 1),
         )
         archives.append(
-            {"sequence_id": sequence_id, "length": len(sequence), "file": path.name}
+            {
+                "sequence_id": sequence_id,
+                "length": len(sequence),
+                "file": path.name,
+                "sequence_sha256": hashlib.sha256(sequence.encode()).hexdigest(),
+                "sha256": file_sha256(path),
+            }
         )
     json_write(
         output / "representation_manifest.json",
