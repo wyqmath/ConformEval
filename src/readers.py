@@ -132,7 +132,6 @@ def nearest_neighbor(
 
 
 def global_features(sequence: str, *, raw_length=False, nonstandard=False):
-    """Global 21D or 22D. The mdCATH coil probe uses raw length."""
     if not sequence:
         raise ValueError("empty protein sequence")
     features = sequence_aux(sequence)
@@ -148,7 +147,6 @@ def global_features(sequence: str, *, raw_length=False, nonstandard=False):
 
 
 def residue_features(sequence: str, *, extended=False):
-    """Build Local 41D or AA-context 44D before selecting labeled positions."""
     length = len(sequence)
     if not length:
         raise ValueError("empty protein sequence")
@@ -157,8 +155,7 @@ def residue_features(sequence: str, *, extended=False):
     for i, aa in enumerate(sequence):
         channel = AA20.find(aa)
         if channel >= 0 or extended:
-            onehot[i, channel] = 1  # -1 is the nonstandard channel in 44D.
-    # Clip each window at the termini. Unknowns count toward the denominator.
+            onehot[i, channel] = 1
     start = np.maximum(0, indices - 7)
     stop = np.minimum(length, indices + 8)
     counts = np.vstack(

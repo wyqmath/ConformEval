@@ -41,11 +41,10 @@ The [model list](configs/models/readouts.tsv) gives the inputs and readouts for 
 | [ESM-2 650M](https://github.com/facebookresearch/esm) | [esm2_650m.json](configs/models/esm2_650m.json) | 1,280 | Tested | Refitting with the new adapter: Not tested |
 | [ProtT5 XL encoder](https://github.com/agemagician/ProtTrans) | [prott5.json](configs/models/prott5.json) | 1,024 | Tested | Not tested |
 
-Install the inference dependencies for your model:
+Install the inference dependencies for ESM-2 or ProtT5. Choose the command for your model.
 
 ```bash
 python -m pip install '.[esm2]'
-# For ProtT5:
 python -m pip install '.[prott5]'
 ```
 

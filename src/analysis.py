@@ -1,5 +1,3 @@
-"""Numerical readouts for aligned inputs. Remove padding and special tokens first."""
-
 from collections import defaultdict
 
 import numpy as np
@@ -27,11 +25,6 @@ def _columns(*arrays):
 
 
 def rank_correlation(score, target, *controls):
-    """Spearman or partial Spearman on one complete set of mapped positions.
-
-    Pass RSA and binary helix and strand indicators for ATLAS, chain length
-    for CoDNaS, or reference distance for single-protein comparisons.
-    """
     x, y, *cov = [rankdata(a) for a in _columns(score, target, *controls)]
     design = np.column_stack([np.ones(len(x)), *cov])
     if len(x) - np.linalg.matrix_rank(design) < 2:
@@ -54,11 +47,6 @@ def _groups(labels):
 
 
 def ridge_probe(train_x, train_y, train_groups, test_x, test_groups, validation=None):
-    """Fit ATLAS at alpha 100 or use five supplied mdCATH validation folds.
-
-    Expand group and fold IDs to rows before fitting residue-level probes.
-    Returns held-out predictions, fitted pipeline and mean validation MSE by alpha.
-    """
     x, t = _array(train_x, 2), _array(test_x, 2)
     y = _array(train_y, 1)
     g, h = _groups(train_groups), _groups(test_groups)
@@ -100,7 +88,6 @@ def ridge_probe(train_x, train_y, train_groups, test_x, test_groups, validation=
 
 
 def thermal_response(predicted, baseline_01, baseline_234, heated_01, heated_234):
-    """Mean of the two partial rank correlations with disjoint 320 K controls."""
     pred, a, b, c, d = _columns(
         predicted, baseline_01, baseline_234, heated_01, heated_234
     )
@@ -108,10 +95,6 @@ def thermal_response(predicted, baseline_01, baseline_234, heated_01, heated_234
 
 
 def occlusion_shift(residues, windows, probability):
-    """Score one held-out chain using a fixed probability function of its mean.
-
-    windows maps 'core' and one or both of 'N', 'C' to inclusive 1-based spans.
-    """
     x = _array(residues, 2)
     if (
         "core" not in windows
@@ -142,7 +125,6 @@ def occlusion_shift(residues, windows, probability):
 
 
 def attention_entropy(heads, active_only=False):
-    """Equation 4. Supply all heads from the final six layers, one L x L matrix at a time."""
     total = None
     count = 0
     for matrix in heads:
@@ -171,11 +153,6 @@ def attention_entropy(heads, active_only=False):
 
 
 def localization_auc(labels, endpoint_a, endpoint_b, *, structural=False):
-    """One pair, one criterion, aligned positions. Return None if either class is absent.
-
-    Sequence mode averages endpoint AUROCs. For structural mode pass the
-    two per-position embedding distances. Mask unknown labels with -1.
-    """
     y = np.asarray(labels)
     a, b = np.asarray(endpoint_a, float), np.asarray(endpoint_b, float)
     if (
@@ -199,7 +176,6 @@ def localization_auc(labels, endpoint_a, endpoint_b, *, structural=False):
 
 
 def shared_preference(scores, distance_a, distance_b, gap_a, gap_b, *, matched=False):
-    """Equation 5 for one aligned pair. Distances are in angstroms."""
     p, a, b, i, j = _columns(scores, distance_a, distance_b, gap_a, gap_b)
     if any((v < 0).any() for v in (a, b, i, j)) or np.any(i % 1) or np.any(j % 1):
         raise ValueError("invalid distance or sequence gap")
@@ -233,7 +209,6 @@ def shared_preference(scores, distance_a, distance_b, gap_a, gap_b, *, matched=F
 
 
 def ensemble_recovery(unique_distances):
-    """Best fraction of mapped state-specific contacts recovered by any one frame."""
     d = _array(unique_distances, 2)
     if np.any(d < 0):
         raise ValueError("negative distance")
@@ -241,7 +216,6 @@ def ensemble_recovery(unique_distances):
 
 
 def fixed_tm(mobile, reference, reference_length):
-    """Kabsch fit and TM score on a single fixed alignment of C-alpha positions in angstroms."""
     a, b = _array(mobile, 2), _array(reference, 2)
     if a.shape != b.shape or a.shape[1] != 3 or len(a) < 3:
         raise ValueError("need at least three paired points")
@@ -258,7 +232,6 @@ def fixed_tm(mobile, reference, reference_length):
 
 
 def mutagenesis(log_probabilities, wt_index):
-    """One masked position, 20 amino acids. Return log odds and mean absolute change."""
     p = _array(log_probabilities, 1)
     if (
         p.shape != (20,)
@@ -271,17 +244,11 @@ def mutagenesis(log_probabilities, wt_index):
 
 
 def patch_message(corrupt_output, clean_message, corrupt_message):
-    """Equation 7 at a receiver. Inputs are already projected through the output matrix."""
     y, clean, corrupt = _columns(corrupt_output, clean_message, corrupt_message)
     return y + clean - corrupt
 
 
 def within_site(pairs, scores, groups, threshold=0.5, regime=None):
-    """Score one cohort. Map (sample_id, position, alt) to masked log odds.
-
-    Pass rows from pairs.tsv.gz and a sample_id to group_id mapping. Restrict
-    the iterator to a single cohort and desired eligibility subset first.
-    """
     if threshold not in (0.25, 0.5, 1.0) or regime not in (
         None,
         "destabilizing_only",
@@ -320,11 +287,6 @@ def within_site(pairs, scores, groups, threshold=0.5, regime=None):
 
 
 def site_transfer(ranks, labels, strata, *, continuous=False):
-    """Within-stratum rank correlation or Mantel-Haenszel odds ratio.
-
-    Compute disorder rank fractions over all scored sites per accession before
-    joining external labels. Each stratum is (accession, radius_high, density_high).
-    """
     x, y = _columns(ranks, labels)
     if (
         len(x) != len(strata)
@@ -363,13 +325,6 @@ def site_transfer(ranks, labels, strata, *, continuous=False):
 
 
 def codnas_probe(features, targets, groups, test_folds, validation):
-    """Fixed outer folds, first split of inner GroupKFold(3) for MSE selection.
-
-    Supply a binary N x 5 validation mask in sample order. Column k marks
-    the groups used to select alpha when test fold k is held out.
-    Returns out-of-fold predictions and fitted
-    standardized ridge pipelines indexed by outer fold.
-    """
     x, y = _array(features, 2), _array(targets, 1)
     g, f = _groups(groups), np.asarray(test_folds)
     if (

@@ -386,7 +386,6 @@ def select_candidates(
     values = []
     for layer, X in features.items():
         for predictor in config["predictors"]:
-            # Never reuse a fit across layers, outer folds or validation partitions.
             models = {}
             for C in sorted(set(config["C_grid"])):
                 inner_metrics = []
@@ -433,7 +432,6 @@ def select_candidates(
 
 
 def choose_candidate(candidates, task, tolerance):
-    """Anchor numerical ties to the exact best metric, avoiding chained ties."""
     best = (min if task == TASK_FS else max)(c[3] for c in candidates)
     tied = [c for c in candidates if np.isclose(c[3], best, rtol=0, atol=tolerance)]
     return min(

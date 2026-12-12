@@ -63,7 +63,6 @@ def timestamp() -> str:
 
 
 class RunRecord:
-    """Save actual inputs, configuration and outcomes, including failed runs."""
 
     def __init__(self, output: Path, configuration: dict):
         self.output = output

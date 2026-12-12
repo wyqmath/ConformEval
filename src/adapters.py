@@ -128,7 +128,6 @@ def download_snapshot(config: dict, cache_dir=None, local_only=False) -> Path:
 
 
 def token_residue_map(ids, attention, special_mask, tokenizer, normalized_sequence):
-    """Exclude every special/padded token and validate the residue reconstruction."""
     pieces = tokenizer.convert_ids_to_tokens(ids)
     mapping, reconstructed = [], ""
     for index, (piece, active, special) in enumerate(
@@ -217,7 +216,6 @@ class HFAdapter:
         if max(config["layers"]) > self.depth:
             raise ValueError(f"requested layer exceeds model depth {self.depth}")
         if config["adapter"] == "esm2":
-            # ESM position IDs start above the padding ID; CLS/EOS also occupy positions.
             position_offset = int(self.model.config.pad_token_id) + 1
             special_tokens = self.tokenizer.num_special_tokens_to_add(pair=False)
             limit = (

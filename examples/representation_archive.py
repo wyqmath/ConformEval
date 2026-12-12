@@ -37,7 +37,6 @@ def main():
             "pooling": "mean",
         }
         path = output / f"sequence-{index:06d}.npz"
-        # Real adapters supply encoder vectors at the same full-sequence coordinates.
         np.savez_compressed(
             path,
             meta=np.asarray(json.dumps(meta)),

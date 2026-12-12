@@ -1,5 +1,3 @@
-"""Fit the two Global 21D baselines from samples.tsv and sequences.fasta."""
-
 import argparse
 import hashlib
 from pathlib import Path
@@ -84,7 +82,9 @@ def run(task, directory, record):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(
+        description="Fit the two Global 21D baselines from samples.tsv and sequences.fasta."
+    )
     p.add_argument("--task", choices=["mdcath", "codnas"], required=True)
     p.add_argument(
         "--data-dir",
