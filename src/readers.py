@@ -137,7 +137,10 @@ def global_features(sequence: str, *, raw_length=False, nonstandard=False):
         raise ValueError("empty protein sequence")
     features = sequence_aux(sequence)
     if raw_length:
-        features[0] = len(sequence)
+        features = np.asarray(
+            [len(sequence), *(sequence.count(aa) / len(sequence) for aa in AA20)],
+            dtype=float,
+        )
     if nonstandard:
         fraction = sum(aa not in AA20 for aa in sequence) / len(sequence)
         features = np.append(features, np.float32(fraction))
@@ -162,7 +165,8 @@ def residue_features(sequence: str, *, extended=False):
         (np.zeros(onehot.shape[1], dtype=np.float32), np.cumsum(onehot, axis=0))
     )
     context = (counts[stop] - counts[start]) / (stop - start)[:, None]
-    fields = [onehot, indices / max(1, length - 1), context]
+    fields = [onehot, indices / max(1, length - 1)]
     if extended:
         fields.append(np.minimum(indices, length - 1 - indices) / max(1, length - 1))
+    fields.append(context)
     return np.column_stack(fields).astype(np.float32)

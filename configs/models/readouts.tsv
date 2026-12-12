@@ -1,0 +1,17 @@
+model	input	representation	patch_layers	interface
+ESM-2 8M	sequence	layer 6		esm2_8m.json
+ESM-2 35M	sequence	layer 12		external
+ESM-2 150M	sequence	layer 30		external
+ESM-2 650M	sequence	layer 33	9,17,25,33	esm2_650m.json
+ESM-2 3B	sequence	layer 36		external
+ESMC 600M	sequence	layer 36	10,19,27,36	external
+ESMC 6B	sequence	final hidden state		external
+ProteinGLM 3B	sequence	layer 36	10,19,27,36	external
+LucaOne 5M6	protein stream	layer 20	5,10,15,20	external
+ProGen3 762M	sequence	hidden state 17 for probes, bidirectional pass average for attention entropy		external
+SaProt 650M	amino acids paired with # or 3Di tokens	AF2 checkpoint, final encoder state		external
+SaProt-T 760M	amino acids paired with # or 3Di tokens, prompt A protein	layer 33	9,17,25,33	external
+ProstT5	AA2fold or fold2AA	FP16 final encoder state		external
+ESM-3 open small	sequence with optional coordinates	open small v1		external
+BioEmu2	sequence and UniRef30 alignment	preview EMA, 32 frames per sequence		external coordinates
+AlphaFlow	sequence and UniRef30 alignment	PDB base, 32 frames per sequence		external coordinates

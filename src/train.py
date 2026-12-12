@@ -88,6 +88,14 @@ def reader_config(path: Path):
         raise ValueError("unsupported residue baseline")
     if type(config.get("fixed_layer", False)) is not bool:
         raise ValueError("fixed_layer must be a boolean")
+    if config.get("solver", "liblinear") not in ("liblinear", "lbfgs"):
+        raise ValueError("invalid logistic solver")
+    tol = config.get("tol", 1e-4)
+    if type(tol) not in (int, float) or not np.isfinite(tol) or tol <= 0:
+        raise ValueError("invalid logistic tolerance")
+    warm = config.get("warm_start_inner", False)
+    if type(warm) is not bool or (warm and config.get("solver") != "lbfgs"):
+        raise ValueError("inner warm starts require lbfgs")
     tolerance = config.get("metric_tie_tolerance", 1e-12)
     if (
         type(tolerance) not in {int, float}
@@ -98,20 +106,33 @@ def reader_config(path: Path):
     return config
 
 
-def fit_reader(X, y, train, held, predictor, C, config, context, warning_rows):
+def fit_reader(
+    X, y, train, held, predictor, C, config, context, warning_rows, *, models=None
+):
     if set(y[train]) != {0, 1}:
         raise ValueError(f"training partition lacks both classes: {context}")
     scaler = StandardScaler()
+    if config.get("solver") == "lbfgs":
+        X = X.astype(np.float64, copy=False)
     train_X = scaler.fit_transform(X[train])
     held_X = scaler.transform(X[held])
     if predictor == "logistic":
-        model = LogisticRegression(
-            C=C,
-            solver="liblinear",
-            class_weight="balanced",
-            max_iter=config["max_iter"],
-            random_state=config["seed"],
-        )
+        key = context.get("inner_fold")
+        warm = models is not None and config.get("warm_start_inner", False)
+        if warm and key in models:
+            model = models[key].set_params(C=C)
+        else:
+            model = LogisticRegression(
+                C=C,
+                solver=config.get("solver", "liblinear"),
+                tol=config.get("tol", 1e-4),
+                warm_start=warm,
+                class_weight="balanced",
+                max_iter=config["max_iter"],
+                random_state=config["seed"],
+            )
+            if warm:
+                models[key] = model
     else:
         model = RidgeClassifier(
             alpha=1.0 / C,
@@ -365,6 +386,8 @@ def select_candidates(
     values = []
     for layer, X in features.items():
         for predictor in config["predictors"]:
+            # Never reuse a fit across layers, outer folds or validation partitions.
+            models = {}
             for C in sorted(set(config["C_grid"])):
                 inner_metrics = []
                 inner_weights = []
@@ -386,6 +409,7 @@ def select_candidates(
                         config,
                         context,
                         warning_rows,
+                        models=models,
                     )
                     metric = selection_value(data, validation, scores)
                     inner_metrics.append(metric)

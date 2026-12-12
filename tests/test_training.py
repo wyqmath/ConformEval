@@ -41,10 +41,10 @@ class TrainingTests(unittest.TestCase):
     def test_extended_window_and_termini(self):
         x = residue_features("X" + "A" * 16, extended=True)
         self.assertEqual(x.shape, (17, 44))
-        np.testing.assert_allclose(x[0, [20, 21, 22, 42, 43]], [1, 0, 7 / 8, 1 / 8, 0])
-        np.testing.assert_allclose(x[[7, 8, 16], 42], [1 / 15, 0, 0])
-        np.testing.assert_allclose(x[[0, 8, 16], -1], [0, 0.5, 0])
-        self.assertEqual(residue_features("X", extended=True)[0, -1], 0)
+        np.testing.assert_allclose(x[0, [20, 21, 23, 43, 22]], [1, 0, 7 / 8, 1 / 8, 0])
+        np.testing.assert_allclose(x[[7, 8, 16], 43], [1 / 15, 0, 0])
+        np.testing.assert_allclose(x[[0, 8, 16], 22], [0, 0.5, 0])
+        self.assertEqual(residue_features("X", extended=True)[0, 22], 0)
 
     def test_fixed_layer_profiles(self):
         manifest = {"candidate_layers": [17, 33]}

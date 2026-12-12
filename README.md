@@ -1,6 +1,6 @@
 # ConformEval: Benchmarking Conformational Plasticity in Protein Language Models
 
-ConformEval evaluates 16 pretrained models on local flexibility and disorder, protein knots, fold switching, and folding stability. This repository supports representation extraction, predictor training, and scoring for the three tasks listed below. The linked archive provides inputs and splits for these tasks. Reproducing all figures requires additional data and code.
+ConformEval evaluates 16 pretrained models on local flexibility and disorder, protein knots, fold switching, and folding stability. The command-line tools extract representations, train predictors, and score the three tasks in the original data archive. The [analysis module](src/analysis.py) provides additional readouts for the study. Some analyses require externally generated representations or coordinates.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23449438.svg)](https://doi.org/10.5281/zenodo.23449438)
 
@@ -33,7 +33,7 @@ The legacy ranking task scores sequences against an unlabeled background. Figure
 
 ## Models
 
-The table lists the adapters available here. The ProtT5 example uses a different checkpoint from ProstT5 in Table S9.
+The [model list](configs/models/readouts.tsv) gives the inputs and readouts for the 16 checkpoints in Table S9. The table below lists the built-in adapters. The ProtT5 example uses a different checkpoint from ProstT5 in Table S9.
 
 | Model | Configuration | Dimensions | Small three-task example | Tests on archived datasets |
 |---|---|---:|---|---|
@@ -81,9 +81,21 @@ For the whole-chain and residue classifiers in Figure 3, choose the representati
 | Knot presence | [training_knot.json](configs/training_knot.json) | 10⁻⁴ to 1 | Global 22D |
 | Residue disorder | [training_disorder.json](configs/training_disorder.json) | 10⁻⁴ to 10² | Local 41D, AA-context 44D |
 
-These configurations cover the two classifiers. The SPOUT exclusion, knot-core perturbations and matched structure comparisons require additional inputs and analyses. The ESM-2 8M tutorial retains its own layer search and two-value C grid.
+The two configurations cover the full cohorts. The SPOUT exclusion, knot-core perturbations and matched structure comparisons require additional inputs. The ESM-2 8M tutorial retains its own layer search and two-value C grid.
 
 The scorers check sample identities, prediction coverage, folds, coordinates, and label masks. Confidence intervals resample groups from the saved predictions and exclude uncertainty from model refitting or dataset selection. The current splits support retrospective grouped-development evaluation. Complete biological-family independence has not been established; the source group audit has 37 unresolved PDB-key gaps.
+
+For the additional analyses, import `conformeval.analysis`. The [tests](tests/test_analysis.py) illustrate the array inputs, masks and coordinate conventions.
+
+| Analysis | Functions |
+|---|---|
+| Flexibility and thermal response | `ridge_probe`, `thermal_response`, `rank_correlation` |
+| Knot-core occlusion | `occlusion_shift` |
+| Fold switching | `attention_entropy`, `localization_auc`, `shared_preference`, `fixed_tm`, `ensemble_recovery` |
+| Single-protein perturbations | `mutagenesis`, `patch_message` |
+| Stability, environmental shifts and site transfer | `within_site`, `codnas_probe`, `site_transfer` |
+
+The [Global 21D example](examples/benchmark_baselines.py) fits the mdCATH Δcoil and CoDNaS baselines. It takes a task directory with `sequences.fasta` and `samples.tsv` containing the targets and fixed folds. These two directories are outside the original three-task archive.
 
 ## Repository layout
 
@@ -98,7 +110,8 @@ ConformEval/
 │   ├── models/
 │   │   ├── esm2_8m.json
 │   │   ├── esm2_650m.json
-│   │   └── prott5.json
+│   │   ├── prott5.json
+│   │   └── readouts.tsv
 │   ├── training.json
 │   ├── training_knot.json
 │   ├── training_disorder.json
@@ -109,6 +122,7 @@ ConformEval/
     ├── fold_switching/
     ├── disorder/
     ├── predictions/
+    ├── benchmark_baselines.py
     ├── representation_archive.py
     └── notebooks/
         └── ConformEval_tutorial.ipynb
