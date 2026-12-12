@@ -2,7 +2,7 @@
 
 ConformEval evaluates 16 pretrained models on local flexibility and disorder, protein knots, fold switching, and folding stability. The command-line tools extract representations, train predictors, and score the three tasks in the original data archive. The [analysis module](src/analysis.py) provides additional readouts for the study. Some analyses require externally generated representations or coordinates.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23449438.svg)](https://doi.org/10.5281/zenodo.23449438)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128405.svg)](https://doi.org/10.5281/zenodo.25128405)
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/wyqmath/ConformEval/blob/main/examples/notebooks/ConformEval_tutorial.ipynb)
 
@@ -54,16 +54,18 @@ For another encoder, follow [representation_archive.py](examples/representation_
 
 ## Data
 
-[Download ConformEval-data.zip](https://zenodo.org/records/23449438/files/ConformEval-data.zip?download=1) (3.85 MB) from [Zenodo](https://zenodo.org/records/23449438).
+[Download ConformEval-data.zip](https://zenodo.org/records/25128405/files/ConformEval-data.zip?download=1) (23.11 MB) from [Zenodo](https://zenodo.org/records/25128405).
 
 ```bash
-curl --fail --location 'https://zenodo.org/records/23449438/files/ConformEval-data.zip?download=1' --output ConformEval-data.zip
+curl --fail --location 'https://zenodo.org/records/25128405/files/ConformEval-data.zip?download=1' --output ConformEval-data.zip
 unzip -q ConformEval-data.zip -d datasets
 ```
 
-The archive extracts into `datasets/ConformEval-data/` with `knot_presence/`, `fold_switching/`, and `disorder/` directories. Each task includes `sequences.fasta`, `samples.tsv`, `test_splits.tsv`, and `validation_splits.tsv`; disorder also includes `labels.tsv`. The source register is `sources.tsv`.
+The archive contains nine task directories under `datasets/ConformEval-data/`. Its `README.md` describes the labels and splits. The `fold_switching/` directory contains the 96 candidate pairs for Figure 4.
 
-The evaluator reads these task directories directly. Pass a task directory to `--data-dir` for input preparation and training, or the `ConformEval-data` directory to score both sequence-level tasks. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
+Pass the `knot_presence/` or `disorder/` directory to `--data-dir` for input preparation and training. For knot scoring, specify `--task KNOT-PRESENCE`. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
+
+The Colab tutorial downloads the [original three-task archive](https://doi.org/10.5281/zenodo.23449438) (3.85 MB) automatically. Use that archive for legacy fold-switch ranking. Extract the two archives into separate directories.
 
 Tables use tab-separated UTF-8 text. Residue coordinates are one-based positions in the declared sequence. The [example inputs](examples/) use the same table formats, with one shared FASTA file for their synthetic sequences. Their sample tables mark `data_kind` as `synthetic` and require `--example`. Benchmark tables omit this column or use `benchmark`.
 
@@ -94,7 +96,7 @@ For the additional analyses, import `conformeval.analysis`.
 | Single-protein perturbations | `mutagenesis`, `patch_message` |
 | Stability, environmental shifts and site transfer | `within_site`, `codnas_probe`, `site_transfer` |
 
-The [Global 21D example](examples/benchmark_baselines.py) fits the mdCATH Δcoil and CoDNaS baselines. It takes a task directory with `sequences.fasta` and `samples.tsv` containing the targets and fixed folds. These two directories are outside the original three-task archive.
+The [Global 21D example](examples/benchmark_baselines.py) fits the mdCATH Δcoil and CoDNaS baselines. It takes a task directory with `sequences.fasta` and `samples.tsv` containing the targets and fixed folds. Use `mdcath/` and `codnas/` from the 2026.12.12 archive.
 
 ## Repository layout
 
@@ -132,4 +134,4 @@ The examples contain 30 synthetic sequences, 20 knot samples, 20 ranking items, 
 
 Sequences and annotations come from [UniProt](https://www.uniprot.org/), [DisProt](https://disprot.org/), [RCSB PDB/SIFTS](https://www.ebi.ac.uk/pdbe/docs/sifts/), and KnotProt-derived annotations. Fold-switch cases follow [Porter and Looger (2018)](https://doi.org/10.1073/pnas.1800168115). The downloaded dataset's `sources.tsv` records references, source versions, and reuse terms. KnotProt redistribution terms and the original scored-label source snapshot remain unresolved.
 
-[MIT](LICENSE) covers the software. Source-specific data reuse terms are recorded in `ConformEval-data/sources.tsv` inside the [dataset ZIP](https://zenodo.org/records/23449438/files/ConformEval-data.zip?download=1).
+[MIT](LICENSE) covers the software. Source-specific data reuse terms are recorded in `ConformEval-data/sources.tsv` inside the [dataset ZIP](https://zenodo.org/records/25128405/files/ConformEval-data.zip?download=1).
