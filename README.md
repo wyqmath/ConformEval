@@ -85,7 +85,7 @@ The two configurations cover the full cohorts. The SPOUT exclusion, knot-core pe
 
 The scorers check sample identities, prediction coverage, folds, coordinates, and label masks. Confidence intervals resample groups from the saved predictions and exclude uncertainty from model refitting or dataset selection. The current splits support retrospective grouped-development evaluation. Complete biological-family independence has not been established; the source group audit has 37 unresolved PDB-key gaps.
 
-For the additional analyses, import `conformeval.analysis`. The [tests](tests/test_analysis.py) illustrate the array inputs, masks and coordinate conventions.
+For the additional analyses, import `conformeval.analysis`.
 
 | Analysis | Functions |
 |---|---|
@@ -105,7 +105,6 @@ ConformEval/
 ├── LICENSE
 ├── pyproject.toml
 ├── src/
-├── tests/
 ├── configs/
 │   ├── models/
 │   │   ├── esm2_8m.json
