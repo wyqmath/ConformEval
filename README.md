@@ -81,11 +81,11 @@ For SaProt and SaProt-T, `#` marks unknown structure in sequence-only mode. Stru
 
 ESM-2 8M and ESM-2 650M share the ESM-2 adapter. The other 14 benchmark models require externally generated outputs. The third configuration is an example for ProtT5 XL, a different checkpoint from the ProstT5 encoder used in the benchmark.
 
-| Model | Configuration | Dimensions | Synthetic examples | Tests on the original archive |
-|---|---|---:|---|---|
-| [ESM-2 8M](https://github.com/facebookresearch/esm) | [esm2_8m.json](configs/models/esm2_8m.json) | 320 | Tested | All three original tasks |
-| [ESM-2 650M](https://github.com/facebookresearch/esm) | [esm2_650m.json](configs/models/esm2_650m.json) | 1,280 | Tested | Refitting with the new adapter: Not tested |
-| [ProtT5 XL encoder](https://github.com/agemagician/ProtTrans) | [prott5.json](configs/models/prott5.json) | 1,024 | Tested | Not tested |
+| Model | Configuration | Dimensions |
+|---|---|---:|
+| [ESM-2 8M](https://github.com/facebookresearch/esm) | [esm2_8m.json](configs/models/esm2_8m.json) | 320 |
+| [ESM-2 650M](https://github.com/facebookresearch/esm) | [esm2_650m.json](configs/models/esm2_650m.json) | 1,280 |
+| [ProtT5 XL encoder](https://github.com/agemagician/ProtTrans) | [prott5.json](configs/models/prott5.json) | 1,024 |
 
 Install the inference dependencies for ESM-2 or ProtT5. Choose the command for your model.
 
