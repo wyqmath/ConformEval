@@ -23,29 +23,56 @@ The score is written to `runs/knot-example/metrics.json`. The [ConformEval tutor
 
 | Task | Input | Samples | Metric |
 |---|---|---:|---|
-| Equilibrium flexibility (Fig. 2A–B) | ATLAS residue RMSF | 1,415 training and 215 test proteins | Median within-protein Spearman ρ, raw and adjusted for secondary structure and solvent accessibility |
-| Thermal response (Fig. 2C–D) | mdCATH 320 K RMSF for training, ΔRMSF at 348–450 K for evaluation | 4,347 training and 509 test domains<br>3Di subset: 4,243 training and 505 test domains | Median within-domain partial ρ and paired gain over Local 41D |
-| Thermal unfolding (Fig. 2E–F) | mdCATH change in coil fraction from 320 to 450 K | 2,064 training and 509 test domains | Across-domain Spearman ρ and gain over Global 21D |
-| Residue disorder (Fig. 3A–C) | DisProt residue labels | 1,279 proteins, 391,718 labeled residues | Mean per-protein average precision (AP) and paired AP gain over AA-context 44D |
-| Knot classification (Fig. 3D–F) | KnotProt and unknotted PDB chains | 734 chains, 710 after excluding SPOUT | Chain-level AUROC |
-| Knot-core occlusion (Fig. 3G–H) | Core and equal-length flank windows omitted after encoding | 106 knotted chains | Mean flank-occluded knot probability minus core-occluded probability |
-| Fold-switch localization (Fig. 4B–C) | Long-range attention entropy or structural embedding shifts | 96 candidate pairs | Per-pair switch-region AUROC |
-| Shared-contact preference (Fig. 4D–F, I) | Shared and state-specific contacts | 78/96 full-length pairs, 66/96 for gap matching | Mean shared score minus the average of the two state-specific means |
-| Fold coverage (Fig. 4G) | 32 frames per sequence from both endpoint sequences | BioEmu2 96/96 pairs, AlphaFlow 94/96 | Best fixed-alignment TM-score per fold |
-| Unique-contact recovery (Fig. 4H) | Each state's own sequence ensemble | BioEmu2 83/96 pairs, AlphaFlow 82/96 | Best single-frame fraction of state-specific contacts recovered |
-| Single-protein perturbations (Fig. 5) | Attention-message patching in RNase A, PYP, and BPTI, plus masked mutagenesis in PYP | 486 PDB entries, 92 PYP ¹H NMR sites, 399 directed BPTI residue pairs | Raw and distance-adjusted rank correlations with displacements, chemical shifts, or dynamics |
-| Within-site stability (Fig. 6A) | Masked log odds and signed unfolding ΔΔG for substitutions at the same site | 188 Tsuboyama domains and 22 condition-matched ProThermDB proteins | Ordering concordance for pairs differing by more than 0.50 kcal/mol |
-| Environmental shifts (Fig. 6B–C) | CoDNaS structures with identical sequences across ligand, temperature, or pH conditions | 196 proteins | Raw and length-adjusted Spearman ρ with maximum RMSD (Fig. 6C) |
-| Mutational tolerance (Fig. 6D) | DisProt predictions and ProteinGym site scores | 23 proteins, 5,564 sites | Raw and geometry-stratified rank correlations |
-| Pathogenicity and allostery (Fig. 6E–F) | DisProt predictions and ClinVar or ASD annotations | ClinVar 433 proteins, 5,451 sites<br>ASD 21 proteins, 7,758 sites | Site fractions by disorder quartile and crude and geometry-stratified odds ratios |
+| Equilibrium flexibility | ATLAS residue RMSF | 1,415 training and 215 test proteins | Median within-protein Spearman ρ, raw and adjusted for secondary structure and solvent accessibility |
+| Thermal response | mdCATH 320 K RMSF for training, ΔRMSF at 348–450 K for evaluation | 4,347 training and 509 test domains<br>3Di subset: 4,243 training and 505 test domains | Median within-domain partial ρ and paired gain over Local 41D |
+| Thermal unfolding | mdCATH change in coil fraction from 320 to 450 K | 2,064 training and 509 test domains | Across-domain Spearman ρ and gain over Global 21D |
+| Residue disorder | DisProt residue labels | 1,279 proteins, 391,718 labeled residues | Mean per-protein average precision (AP) and paired AP gain over AA-context 44D |
+| Knot classification | KnotProt and unknotted PDB chains | 734 chains, 710 after excluding SPOUT | Chain-level AUROC |
+| Knot-core occlusion | Core and equal-length flank windows omitted after encoding | 106 knotted chains | Mean flank-occluded knot probability minus core-occluded probability |
+| Fold-switch localization | Long-range attention entropy or structural embedding shifts | 96 candidate pairs | Per-pair switch-region AUROC |
+| Shared-contact preference | Shared and state-specific contacts | 78/96 full-length pairs, 66/96 for gap matching | Mean shared score minus the average of the two state-specific means |
+| Fold coverage | 32 frames per sequence from both endpoint sequences | BioEmu2 96/96 pairs, AlphaFlow 94/96 | Best fixed-alignment TM-score per fold |
+| Unique-contact recovery | Each state's own sequence ensemble | BioEmu2 83/96 pairs, AlphaFlow 82/96 | Best single-frame fraction of state-specific contacts recovered |
+| Single-protein perturbations | Attention-message patching in RNase A, PYP, and BPTI, plus masked mutagenesis in PYP | 486 PDB entries, 92 PYP ¹H NMR sites, 399 directed BPTI residue pairs | Raw and distance-adjusted rank correlations with displacements, chemical shifts, or dynamics |
+| Within-site stability | Masked log odds and signed unfolding ΔΔG for substitutions at the same site | 188 Tsuboyama domains and 22 condition-matched ProThermDB proteins | Ordering concordance for pairs differing by more than 0.50 kcal/mol |
+| Environmental shifts | CoDNaS structures with identical sequences across ligand, temperature, or pH conditions | 196 proteins | Raw and length-adjusted Spearman ρ with median and maximum RMSD |
+| Mutational tolerance | DisProt predictions and ProteinGym site scores | 23 proteins, 5,564 sites | Raw and geometry-stratified rank correlations |
+| Pathogenicity and allostery | DisProt predictions and ClinVar or ASD annotations | ClinVar 433 proteins, 5,451 sites<br>ASD 21 proteins, 7,758 sites | Site fractions by disorder quartile and crude and geometry-stratified odds ratios |
 
-Figure 2C controls for independent 320 K RMSF and averages both replicate splits within each domain before taking the median. Figure 2D weights homology groups equally when averaging gains over Local 41D.
+The thermal response analysis controls for independent 320 K RMSF and averages both replicate splits within each domain before taking the median. Gains over Local 41D give equal weight to each homology group.
 
-Figure 4B includes all 96 pairs. Two required cropped inputs for sequence-only scores. In Figure 4C, the evaluable counts out of 96 for DSSP change, Cα displacement ≥3 Å, Cα displacement ≥4 Å, and the joint criterion were 94, 72, 80, and 59 for full-length ESM-2 and 96, 74, 82, and 61 for ESM-3, respectively. Figure 4I compares the same 66 pairs before and after exact sequence-gap matching.
+Fold-switch localization covers all 96 pairs. Two required cropped inputs for sequence-only scores. With full-length ESM-2 inputs, 94, 72, 80, and 59 pairs were evaluable for DSSP change, Cα displacement ≥3 Å, Cα displacement ≥4 Å, and the joint criterion, respectively. The corresponding ESM-3 counts were 96, 74, 82, and 61. The joint criterion compares residues with a DSSP change and displacement ≥3 Å against residues with unchanged DSSP and displacement <2 Å. The shared-contact analysis compares the same 66 pairs before and after exact sequence-gap matching.
 
 ## Models
 
-The [model list](configs/models/readouts.tsv) gives the inputs and readouts for the 16 checkpoints in Table S9. The table below lists the built-in adapters. The ProtT5 example uses a different checkpoint from ProstT5 in Table S9.
+### Benchmark models
+
+ConformEval evaluates 16 checkpoints. M and B denote millions and billions of parameters. See [readouts.tsv](configs/models/readouts.tsv) for software interfaces and attention-message patching layers.
+
+| Model or checkpoint | Parameters | Input | Checkpoint and readout |
+|---|---:|---|---|
+| ESM-2 8M | 8M | Sequence | Layer 6 |
+| ESM-2 35M | 35M | Sequence | Layer 12 |
+| ESM-2 150M | 150M | Sequence | Layer 30 |
+| ESM-2 650M | 650M | Sequence | Layer 33 |
+| ESM-2 3B | 3B | Sequence | Layer 36 |
+| ESMC 600M | 600M | Sequence | Layer 36 |
+| ESMC 6B | 6.35B | Sequence | Final encoder state |
+| ProteinGLM 3B | 2.83B | Sequence | Masked language model, layer 36 |
+| LucaOne 5M6 | 1.58B | Protein sequence | 5.6 million training steps, protein stream layer 20 |
+| ProGen3 762M | 762.9M | Sequence | Autoregressive model, hidden state 17 for probes. Attention entropy averages forward and reversed passes. |
+| SaProt 650M | 650M | Amino acids paired with `#` or 3Di tokens | AF2 checkpoint, final encoder state |
+| SaProt-T 760M | 760M | Amino acids paired with `#` or 3Di tokens and the fixed prompt `A protein` | Pinal structure-aware component, layer 33 |
+| ProstT5 | 1.21B | Amino acids (`AA2fold`) or 3Di tokens (`fold2AA`) | Encoder only, final hidden state in FP16 |
+| ESM-3 open small | 1.4B | Sequence with optional coordinates | Open small v1, residue embeddings |
+| BioEmu2 | 512M | Sequence and UniRef30 alignment | Preview with EMA weights, 32 frames per sequence |
+| AlphaFlow | 95M | Sequence and UniRef30 alignment | PDB base, 32 frames per sequence |
+
+For SaProt and SaProt-T, `#` marks unknown structure in sequence-only mode. Structure-conditioned runs use Foldseek 3Di tokens.
+
+### Built-in configurations
+
+ESM-2 8M and ESM-2 650M share the ESM-2 adapter. The other 14 benchmark models require externally generated outputs. The third configuration is an example for ProtT5 XL, a different checkpoint from the ProstT5 encoder used in the benchmark.
 
 | Model | Configuration | Dimensions | Synthetic examples | Tests on the original archive |
 |---|---|---:|---|---|
@@ -73,7 +100,7 @@ curl --fail --location 'https://zenodo.org/records/25128405/files/ConformEval-da
 unzip -q ConformEval-data.zip -d datasets
 ```
 
-The archive contains nine task directories under `datasets/ConformEval-data/`. Its `README.md` describes the labels and splits. The `fold_switching/` directory contains the 96 candidate pairs for Figure 4.
+The archive contains nine task directories under `datasets/ConformEval-data/`. Its `README.md` describes the labels and splits. The `fold_switching/` directory contains the 96 candidate fold-switch pairs.
 
 Pass the `knot_presence/` or `disorder/` directory to `--data-dir` for input preparation and training. For knot scoring, specify `--task KNOT-PRESENCE`. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
 
@@ -83,11 +110,11 @@ The [synthetic examples](examples/) share one FASTA file. Their tab-separated sa
 
 ## Evaluation
 
-Figure 3 uses five outer folds by homology group and three inner folds for parameter selection. Preprocessing is fitted on training data only. Disorder evaluation masks unannotated residues. The paired structure comparison in Table S2 uses 1,202 proteins with matched structures. The knot cohort includes 112 knotted chains and 622 unknotted controls. Excluding 24 SPOUT-linked chains leaves 88 knotted chains and the same controls.
+Knot classification and disorder prediction use five outer folds by homology group and three inner folds for parameter selection. Preprocessing is fitted on training data only. Disorder evaluation masks unannotated residues. For 1,202 DisProt proteins with matched AlphaFold DB v6 structures, we compared sequence-only and structure-based inputs for SaProt 650M, ProstT5, and ESM-3 open small. The knot cohort includes 112 knotted chains and 622 unknotted controls. Excluding 24 SPOUT-linked chains leaves 88 knotted chains and the same controls.
 
 The scorers evaluate held-out predictions in TSV format. See [predictions/](examples/predictions/) for examples and model metadata.
 
-For the whole-chain and residue classifiers in Figure 3, choose the representation layer before fitting. With an ESM-2 650M archive, for example, pass `--layer 33` and the appropriate `--config` to `conformeval-fit-readers`. Both configurations use class-balanced logistic regression and select C by inner validation.
+For the knot and disorder classifiers, choose the representation layer before fitting. With an ESM-2 650M archive, for example, pass `--layer 33` and the appropriate `--config` to `conformeval-fit-readers`. Both configurations use class-balanced logistic regression and select C by inner validation.
 
 | Task | Configuration | C values (powers of ten) | Sequence baselines |
 |---|---|---|---|
@@ -108,9 +135,9 @@ For the additional analyses, import `conformeval.analysis`.
 | Single-protein perturbations | `mutagenesis`, `patch_message` |
 | Stability, environmental shifts and site transfer | `within_site`, `codnas_probe`, `site_transfer` |
 
-The [Global 21D example](examples/benchmark_baselines.py) fits baselines using `mdcath/` and `codnas/` from the 2026.12.12 archive. The example reports CoDNaS prediction error (RMSE). The CoDNaS probes predict 1 − minimum pairwise TM-score using grouped five-fold cross-validation on 6,776 sequences. The study compares out-of-fold predictions with median and maximum RMSD in 196 proteins. Figure 6C shows maximum RMSD.
+The [Global 21D example](examples/benchmark_baselines.py) fits baselines using `mdcath/` and `codnas/` from the 2026.12.12 archive. The example reports CoDNaS prediction error (RMSE). The CoDNaS probes predict 1 − minimum pairwise TM-score using grouped five-fold cross-validation on 6,776 sequences. The study compares out-of-fold predictions with median and maximum RMSD in 196 proteins.
 
-For Figure 6D–F, the study transfers out-of-fold DisProt predictions without refitting. Figure 6F compares the top within-protein disorder quartile with the lower three using unadjusted Fisher odds ratios and geometry-stratified Cochran–Mantel–Haenszel odds ratios.
+We transferred out-of-fold DisProt predictions to ProteinGym, ClinVar, and ASD without refitting. For ClinVar and ASD, we compared the top within-protein disorder quartile with the lower three using unadjusted Fisher odds ratios and geometry-stratified Cochran–Mantel–Haenszel odds ratios.
 
 ## Repository layout
 
