@@ -130,7 +130,9 @@ For the knot and disorder classifiers, choose the representation layer before fi
 
 The tutorial first searches layers 3 and 6 with two C values. For the knot controls, it fixes ESM-2 8M at layer 6 and uses the knot configuration above. It refits classifiers on 734 and 710 chains and compares core and flank occlusion on 106 chains using the full cohort’s held-out predictions and classifiers. The 8M scores illustrate the procedure. Matched structure comparisons require external structural inputs.
 
-The scorers check sample identities, prediction coverage, folds, coordinates, and label masks. Confidence intervals resample groups from the saved predictions and exclude uncertainty from model refitting or dataset selection. The current splits support retrospective grouped-development evaluation. Complete biological-family independence has not been established. The source group audit has 37 unresolved PDB-key gaps.
+The scorers check sample identities, prediction coverage, folds, coordinates, and label masks. Confidence intervals resample groups from the saved predictions and exclude uncertainty from model refitting or dataset selection. The knot and disorder evaluations use retrospective grouped cross-validation.
+
+An earlier audit of the broader source collection found 37 incomplete PDB chain identifiers. Fourteen listed only a PDB entry, and 23 listed only a chain name from a multi-chain record. In the released knot and disorder datasets, we found no overlap in group IDs or exact sequences across outer folds or across inner folds within each training set. Related proteins from the same family may still occur in different folds.
 
 For the additional analyses, import `conformeval.analysis`.
 
