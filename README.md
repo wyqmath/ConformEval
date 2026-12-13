@@ -136,15 +136,19 @@ The scorers check sample identities, prediction coverage, folds, coordinates, an
 
 An earlier audit of the broader source collection found 37 incomplete PDB chain identifiers. Fourteen listed only a PDB entry, and 23 listed only a chain name from a multi-chain record. In the released knot and disorder datasets, we found no overlap in group IDs or exact sequences across outer folds or across inner folds within each training set. Related proteins from the same family may still occur in different folds.
 
-For the additional analyses, import `conformeval.analysis`.
+[`conformeval.analysis`](src/analysis.py) takes prepared inputs. Use `conformeval-extract` for embeddings from the [built-in configurations](#built-in-configurations). **External** marks inputs that require other tools or direct model access.
 
-| Analysis | Functions |
-|---|---|
-| Flexibility and thermal response | `ridge_probe`, `thermal_response`, `rank_correlation` |
-| Knot-core occlusion | `occlusion_shift` |
-| Fold switching | `attention_entropy`, `localization_auc`, `shared_preference`, `fixed_tm`, `ensemble_recovery` |
-| Single-protein perturbations | `mutagenesis`, `patch_message` |
-| Stability, environmental shifts and site transfer | `within_site`, `codnas_probe`, `site_transfer` |
+| Analysis | Zenodo inputs | Compute or supply separately | Functions |
+|---|---|---|---|
+| Flexibility and thermal response | `atlas/` and `mdcath/` sequences, RMSF, Δcoil, groups and splits | Residue features for RMSF, domain features for Δcoil and 320 K predictions for thermal transfer. **External** 3Di tokens and embeddings for structure-conditioned runs only. | `ridge_probe`, `thermal_response`, `rank_correlation` |
+| Knot-core occlusion | `knot_presence/` sequences, folds and `windows.tsv` | Residue embeddings and a probability function from the classifier trained without the chain’s group, as in Colab. | `occlusion_shift` |
+| Fold-switch localization | `fold_switching/` paired sequences and `labels.tsv` | **External** attention maps or structure–sequence embedding shifts. Align scores from both endpoints to the labeled positions. | `attention_entropy`, `localization_auc` |
+| Shared-contact preference | `fold_switching/contacts.tsv.gz` positions and classes | **External** contact or attention scores and reference structures. Compute distances and sequence gaps in both states. | `shared_preference` |
+| Ensemble recovery | `fold_switching/` pair IDs and state-specific contacts | **External** reference structures and BioEmu2 or AlphaFlow frames. Supply aligned Cα coordinates, full reference length and per-frame distances for unique contacts. | `fixed_tm`, `ensemble_recovery` |
+| Single-protein perturbations | `single_protein/` PDB IDs and measurements | **External** masked log probabilities and wild-type indices for mutagenesis, clean and corrupted attention messages and the corrupted output for patching. | `mutagenesis`, `patch_message` |
+| Within-site stability | `stability/` sequences, substitution pairs and groups | **External** masked log odds by sample, one-based position and alternate amino acid. | `within_site` |
+| Environmental shifts | `codnas/` sequences, targets, folds and RMSD contrasts | Whole-chain features or pooled embeddings. Compare out-of-fold predictions with RMSD. | `codnas_probe`, `rank_correlation` |
+| Site transfer | `disorder/` folds and `site_transfer/` labels and geometry strata | Within each protein, divide each out-of-fold disorder score’s rank (average ties) by the number of scored sites. Then match by accession, position and wild-type residue. | `site_transfer` |
 
 The [Global 21D example](examples/benchmark_baselines.py) fits baselines using `mdcath/` and `codnas/` from the 2026.12.12 archive. The example reports CoDNaS prediction error (RMSE). The CoDNaS probes predict 1 − minimum pairwise TM-score using grouped five-fold cross-validation on 6,776 sequences. The study compares out-of-fold predictions with median and maximum RMSD in 196 proteins.
 
