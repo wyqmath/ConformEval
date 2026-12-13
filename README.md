@@ -39,6 +39,13 @@ The score is written to `runs/knot-example/metrics.json`. The [ConformEval tutor
 | Mutational tolerance | DisProt predictions and ProteinGym site scores | 23 proteins, 5,564 sites | Raw and geometry-stratified rank correlations |
 | Pathogenicity and allostery | DisProt predictions and ClinVar or ASD annotations | ClinVar 433 proteins, 5,451 sites<br>ASD 21 proteins, 7,758 sites | Site fractions by disorder quartile and crude and geometry-stratified odds ratios |
 
+**Sequence baselines** ([feature definitions](src/readers.py))
+
+- **Local 41D** uses 20 one-hot indicators for the central residue, its normalized sequence position, and 20 amino acid frequencies in a centered 15-residue window clipped at the sequence ends.
+- **AA-context 44D** extends Local 41D with an indicator for a nonstandard central residue, the fraction of nonstandard residues in the window, and the normalized distance to the nearer terminus.
+- **Global 21D** combines the whole-chain frequencies of the 20 standard amino acids with `ln(1 + L)`, where `L` is the sequence length. The mdCATH Δcoil task uses `L` directly.
+- **Global 22D** adds the whole-chain fraction of nonstandard residues to Global 21D with log-transformed length.
+
 The thermal response analysis controls for independent 320 K RMSF and averages both replicate splits within each domain before taking the median. Gains over Local 41D give equal weight to each homology group.
 
 Fold-switch localization covers all 96 pairs. Two required cropped inputs for sequence-only scores. With full-length ESM-2 inputs, 94, 72, 80, and 59 pairs were evaluable for DSSP change, Cα displacement ≥3 Å, Cα displacement ≥4 Å, and the joint criterion, respectively. The corresponding ESM-3 counts were 96, 74, 82, and 61. The joint criterion compares residues with a DSSP change and displacement ≥3 Å against residues with unchanged DSSP and displacement <2 Å. The shared-contact analysis compares the same 66 pairs before and after exact sequence-gap matching.
