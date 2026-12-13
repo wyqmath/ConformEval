@@ -107,11 +107,13 @@ curl --fail --location 'https://zenodo.org/records/25128405/files/ConformEval-da
 unzip -q ConformEval-data.zip -d datasets
 ```
 
-The archive contains nine task directories under `datasets/ConformEval-data/`. Its `README.md` describes the labels and splits. The `fold_switching/` directory contains the 96 candidate fold-switch pairs.
+The archive contains nine task directories under `datasets/ConformEval-data/`. Its `README.md` describes the labels and splits. The 96 candidate pairs in `fold_switching/` support switch-region localization and contact analysis with [conformeval.analysis](src/analysis.py).
 
-Pass the `knot_presence/` or `disorder/` directory to `--data-dir` for input preparation and training. For knot scoring, specify `--task KNOT-PRESENCE`. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
+Pass the `knot_presence/` or `disorder/` directory to `--data-dir` for input preparation and training. With this archive, `conformeval-evaluate` defaults to `KNOT-PRESENCE`. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
 
-The Colab tutorial downloads the same dataset and runs both knot controls by default. Set `FULL_BENCHMARK=False` for a 20-chain synthetic example without the controls. Legacy fold-switch ranking uses the [original archive](https://doi.org/10.5281/zenodo.23449438) (3.85 MB). Keep the two archives in separate directories.
+The Colab tutorial downloads the same dataset and runs both knot controls by default. Set `FULL_BENCHMARK=False` for a 20-chain synthetic example without the controls.
+
+For legacy fold-switch ranking, use `--task FS-L2-grouped-PU-ranking` with the [original archive](https://doi.org/10.5281/zenodo.23449438) (3.85 MB). Keep the two archives in separate directories.
 
 The [synthetic examples](examples/) share one FASTA file. Their tab-separated sample tables mark `data_kind` as `synthetic` and require `--example`.
 

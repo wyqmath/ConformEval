@@ -74,6 +74,47 @@ def parse_fasta(path: Path) -> dict[str, str]:
     return sequences
 
 
+def _pooled_schema(directory: Path) -> str:
+    with (directory / "samples.tsv").open(encoding="utf-8-sig", newline="") as stream:
+        columns = set(next(csv.reader(stream, delimiter="\t"), []))
+    endpoints = {"sequence_id_a", "sequence_id_b"}
+    if columns & endpoints:
+        if not endpoints <= columns or columns & {
+            "sequence_id", "sequence_ids", "training_label", "mask", "label"
+        }:
+            raise ValueError(
+                "Invalid fold-switch columns. Extract each archive separately."
+            )
+        return "pairs"
+    if "training_label" in columns:
+        if (directory / "contacts.tsv.gz").is_file():
+            raise ValueError("Mixed fold-switch files. Extract each archive separately.")
+        return TASK_FS
+    if "label" in columns:
+        return TASK_KNOT
+    raise ValueError(f"Unrecognized pooled samples in {directory}")
+
+
+def _check_pooled_schema(directory: Path) -> str:
+    schema = _pooled_schema(directory)
+    if schema == "pairs":
+        raise ValueError(
+            "These fold-switch pairs are for localization and contact analysis with "
+            "conformeval.analysis. Legacy ranking requires the original Zenodo "
+            "archive (10.5281/zenodo.23449438)."
+        )
+    return schema
+
+
+def default_pooled_tasks(root: Path) -> set[str]:
+    if (root / "samples.tsv").is_file():
+        return {_check_pooled_schema(root)}
+    ranking = root / DIRECTORIES[TASK_FS]
+    if not ranking.exists() or _pooled_schema(ranking) == "pairs":
+        return {TASK_KNOT}
+    return {TASK_KNOT, TASK_FS}
+
+
 def task_directory(root: Path, task: str) -> Path:
     if task not in DIRECTORIES:
         raise ValueError(f"unsupported task: {task}")
@@ -91,8 +132,15 @@ def residue_label_path(directory: Path) -> Path:
     return path if path.is_file() else directory / "labels.tsv.gz"
 
 
-def task_input_paths(root: Path, task: str) -> list[Path]:
+def _scoring_directory(root: Path, task: str) -> Path:
     directory = task_directory(root, task)
+    if task in {TASK_KNOT, TASK_FS} and _check_pooled_schema(directory) != task:
+        raise ValueError(f"Sample table in {directory} does not match {task}")
+    return directory
+
+
+def task_input_paths(root: Path, task: str) -> list[Path]:
+    directory = _scoring_directory(root, task)
     paths = [sequence_path(root, task)] + [
         directory / name
         for name in ["samples.tsv", "test_splits.tsv", "validation_splits.tsv"]
@@ -148,7 +196,7 @@ def split_assignments(
 
 
 def load_samples(root: Path, task: str, example=False) -> tuple[dict, dict]:
-    directory = task_directory(root, task)
+    directory = _scoring_directory(root, task)
     sequences = parse_fasta(sequence_path(root, task))
     samples = {}
     sequence_groups = defaultdict(set)
@@ -202,7 +250,7 @@ def load_samples(root: Path, task: str, example=False) -> tuple[dict, dict]:
 
 
 def load_pooled(root: Path, tasks=None, example=False) -> tuple[dict, dict, dict]:
-    tasks = {TASK_KNOT, TASK_FS} if tasks is None else set(tasks)
+    tasks = default_pooled_tasks(root) if tasks is None else set(tasks)
     if not tasks or not tasks <= {TASK_KNOT, TASK_FS}:
         raise ValueError("unsupported pooled task selection")
     eligible, group_to_fold, inner_assignments = {}, {}, {}

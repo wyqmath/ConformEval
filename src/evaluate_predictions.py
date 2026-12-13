@@ -10,7 +10,14 @@ from typing import Optional
 import numpy as np
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from .datasets import TASK_FS, TASK_KNOT, load_pooled, task_input_paths, write_tsv
+from .datasets import (
+    TASK_FS,
+    TASK_KNOT,
+    default_pooled_tasks,
+    load_pooled,
+    task_input_paths,
+    write_tsv,
+)
 from .runtime import RunRecord, json_write
 from .scoring import (
     BOOTSTRAP_SEED,
@@ -186,8 +193,9 @@ def evaluate(
     tasks: Optional[set[str]] = None,
     example: bool = False,
 ) -> dict:
-    tasks = TASKS if tasks is None else set(tasks)
-    with RunRecord(output_dir, {"tasks": sorted(tasks), "example": example}) as record:
+    with RunRecord(output_dir, {"example": example}) as record:
+        tasks = default_pooled_tasks(data_dir) if tasks is None else set(tasks)
+        record.data["configuration"]["tasks"] = sorted(tasks)
         protocol = load_protocol(protocol_path)
         record.data["configuration"]["scoring"] = protocol
         for path in [predictions_path, metadata_path, protocol_path]:
@@ -313,7 +321,8 @@ def main() -> int:
         "--task",
         action="append",
         choices=sorted(TASKS),
-        help="Repeat to select pooled tasks; default: both",
+        help="Defaults to knot scoring in the current archive and both pooled tasks "
+        "in the original archive. Repeat to select multiple tasks.",
     )
     parser.add_argument("--protocol", type=Path)
     parser.add_argument(
