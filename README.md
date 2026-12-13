@@ -89,7 +89,7 @@ python -m pip install '.[prott5]'
 
 Model configurations select the checkpoint revision, layers, pooling, precision, and sequence window settings. Inference uses CPU float32 by default. The default window contains up to 1,022 residues with a 128-residue overlap. Overlapping residue vectors are averaged at their sequence coordinates before pooling; special and padding tokens are excluded. Set `long_sequence.policy` to `reject` to reject sequences longer than the configured window.
 
-For another encoder, follow [representation_archive.py](examples/representation_archive.py) to supply an external feature archive. Each archive contains one NPZ file per sequence and a JSON index recording sequence IDs, lengths, model revision, layers, dimensions, pooling, extraction settings, and filenames. New archives include SHA-256 hashes for each sequence and NPZ file. Residue vectors use one-based sequence coordinates. The tutorial uses [training.json](configs/training.json).
+For another encoder, follow [representation_archive.py](examples/representation_archive.py) to supply an external feature archive. Each archive contains one NPZ file per sequence and a JSON index recording sequence IDs, lengths, model revision, layers, dimensions, pooling, extraction settings, and filenames. New archives include SHA-256 hashes for each sequence and NPZ file. Residue vectors use one-based sequence coordinates. The introductory example uses [training.json](configs/training.json).
 
 ## Data
 
@@ -104,7 +104,7 @@ The archive contains nine task directories under `datasets/ConformEval-data/`. I
 
 Pass the `knot_presence/` or `disorder/` directory to `--data-dir` for input preparation and training. For knot scoring, specify `--task KNOT-PRESENCE`. Disorder scoring uses `--task-dir datasets/ConformEval-data/disorder`.
 
-The Colab tutorial downloads the [original three-task archive](https://doi.org/10.5281/zenodo.23449438) (3.85 MB) automatically. Use that archive for legacy fold-switch ranking. Extract the two archives into separate directories.
+The Colab tutorial downloads the same dataset and runs both knot controls by default. Set `FULL_BENCHMARK=False` for a 20-chain synthetic example without the controls. Legacy fold-switch ranking uses the [original archive](https://doi.org/10.5281/zenodo.23449438) (3.85 MB). Keep the two archives in separate directories.
 
 The [synthetic examples](examples/) share one FASTA file. Their tab-separated sample tables mark `data_kind` as `synthetic` and require `--example`.
 
@@ -121,7 +121,7 @@ For the knot and disorder classifiers, choose the representation layer before fi
 | Knot presence | [training_knot.json](configs/training_knot.json) | 10⁻⁴ to 1 | Global 22D |
 | Residue disorder | [training_disorder.json](configs/training_disorder.json) | 10⁻⁴ to 10² | Local 41D, AA-context 44D |
 
-The two configurations cover the full cohorts. The SPOUT exclusion, knot-core perturbations and matched structure comparisons require additional inputs. The ESM-2 8M tutorial retains its own layer search and two-value C grid.
+The tutorial first searches layers 3 and 6 with two C values. For the knot controls, it fixes ESM-2 8M at layer 6 and uses the knot configuration above. It refits classifiers on 734 and 710 chains and compares core and flank occlusion on 106 chains using the full cohort’s held-out predictions and classifiers. The 8M scores illustrate the procedure. Matched structure comparisons require external structural inputs.
 
 The scorers check sample identities, prediction coverage, folds, coordinates, and label masks. Confidence intervals resample groups from the saved predictions and exclude uncertainty from model refitting or dataset selection. The current splits support retrospective grouped-development evaluation. Complete biological-family independence has not been established. The source group audit has 37 unresolved PDB-key gaps.
 
